@@ -8,3 +8,5 @@
 h1 { overflow-wrap: anywhere; }
 
 .place-evidence{margin:1rem 0;padding:1rem;border:1px solid currentColor;border-radius:.4rem;overflow-wrap:anywhere}.place-evidence p{margin:.35rem 0}.place-evidence ul{margin:.6rem 0;padding-left:1.35rem}.place-evidence li{margin:.3rem 0}
+
+.meeting{border-top:1px solid currentColor;margin-top:1.25rem;padding-top:1rem}.meeting a{display:inline-block;color:inherit;font-weight:700;text-underline-offset:.2em;overflow-wrap:anywhere}.meeting a[hidden]{display:none}.meeting h3{margin:0 0 .45rem}

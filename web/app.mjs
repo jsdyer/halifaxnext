@@ -12,7 +12,15 @@ function prefs(){try{const p=JSON.parse(localStorage.getItem(key)||'[]');saved=A
 function savePrefs(){try{localStorage.setItem(key,JSON.stringify(saved));renderSaved()}catch{$('search-status').textContent='This browser could not save your stops. You can still bookmark the stop URL.'}}
 function renderSaved(){$('saved').replaceChildren(...saved.map(id=>{const s=index.stops.find(s=>s.id===id),b=el('button','★ '+s.name,'secondary');b.onclick=()=>choose(id);return b}));$('save').textContent=saved.includes(stop?.id)?'Remove saved stop':'Save stop on this device'}
 function search(){const matches=matchingStops(index,$('search').value,$('route').value);$('search-status').textContent=matches.length+' matching stops'+(matches.length>40?' · Showing the first 40. Type a street or stop number to narrow the list.':'');$('stop-results').replaceChildren(...matches.slice(0,40).map(s=>{const b=el('button',s.name,s.id===stop?.id?'selected':'');b.onclick=()=>choose(s.id);return b}))}
-function setURL(){const u=new URL(location.href);u.searchParams.set('stop',stop.id);if($('route').value)u.searchParams.set('route',$('route').value);else u.searchParams.delete('route');if($('date').value!==localDate())u.searchParams.set('date',$('date').value);else u.searchParams.delete('date');history.replaceState(null,'',u)}
+function setURL(){
+  const meeting = new URL('https://coolcode.ca/meetbytime/');
+  meeting.searchParams.set('stop',stop.id);
+  if ($('date').value) meeting.searchParams.set('date',$('date').value);
+  const link = $('meeting-link');
+  link.href=meeting.href;
+  link.textContent='Plan from stop '+stop.code+' in Meet by Time →';
+  link.hidden=false;
+  const u=new URL(location.href);u.searchParams.set('stop',stop.id);if($('route').value)u.searchParams.set('route',$('route').value);else u.searchParams.delete('route');if($('date').value!==localDate())u.searchParams.set('date',$('date').value);else u.searchParams.delete('date');history.replaceState(null,'',u)}
 async function choose(id){const selected=index.stops.find(s=>s.id===id);if(!selected)return;const ticket=++selection;stop=selected;shown=15;rows=[];live.trips=undefined;live.tripsError=undefined;$('stop-title').textContent=stop.name;$('stop-code').textContent='STOP '+stop.code+' · '+stop.routes.length+' ROUTES';$('departures').textContent='Loading stop timetable…';if($('route').value&&!stop.routes.includes($('route').value))$('route').value='';renderSaved();search();setURL();
  try{if(!buckets.has(stop.bucket)){const r=await fetch('./data/stops-'+stop.bucket+'.json?v='+index.sha256);if(!r.ok)throw Error();const b=await r.json();if(b.edition!==index.sha256||b.schema!==1)throw Error();buckets.set(stop.bucket,b.stops)}if(ticket!==selection)return;rows=buckets.get(stop.bucket)[id]||[];render();await refresh()}
  catch{if(ticket===selection)$('departures').textContent='This stop timetable could not be loaded. Reload the page to retrieve a consistent schedule edition.'}

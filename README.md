@@ -5,7 +5,7 @@
 Search any passenger stop by its number or street, filter by route, inspect a service date, and see next departures plus the last scheduled trip. Ferry-terminal shortcuts include Alderney and Woodside. Optional device favourites survive refresh; the stop URL can also be bookmarked. A street map shows fresh vehicle positions when the agency provides them.
 
 <!-- coolcode:guide -->
-Search 8330 for Spring Garden Road before Dresden Row, or open a ferry-terminal shortcut. Live labels require a fresh source prediction; scheduled times are timetable entries, and a missing position does not mean a trip is cancelled. Last service uses the selected service date, including trips after midnight.
+Search 8330 for Spring Garden Road before Dresden Row, or open a ferry-terminal shortcut. Live labels require a fresh source prediction; scheduled times are timetable entries, and a missing position does not mean a trip is cancelled. Last service uses the selected service date, including trips after midnight. Open Meet by Time under Last service to carry the public stop and service date into a two-person trip comparison. Searches, saved stops and coordinates stay behind.
 <!-- /coolcode:guide -->
 
 The ferry board excludes a trip’s final stop even when the source permits pickup there. This keeps inbound terminal arrivals out of the departures list.

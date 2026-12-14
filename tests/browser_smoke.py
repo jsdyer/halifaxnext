@@ -35,6 +35,13 @@ def main():
                 page.goto(f'http://127.0.0.1:{server.server_port}/halifaxnext/')
                 page.wait_for_selector('.departure')
                 assert 'Spring Garden' in page.locator('#stop-title').inner_text()
+                def meeting():
+                    link = urlparse(page.locator('#meeting-link').get_attribute('href'))
+                    assert (link.scheme, link.netloc, link.path)==('https','coolcode.ca','/meetbytime/')
+                    assert parse_qs(link.query)=={'stop':parse_qs(urlparse(page.url).query)['stop'],
+                                                   'date':[page.input_value('#date')]}
+                    return parse_qs(link.query)['stop'][0]
+                assert meeting() == '8330'
                 assert page.locator('#route option').count()>81
                 page.locator('#save').click();page.reload();page.wait_for_selector('.departure')
                 assert 'Remove saved stop' in page.locator('#save').inner_text()
@@ -42,6 +49,10 @@ def main():
                 assert page.locator('#stop-results button').count()>0
                 page.locator('#stop-results button').first.click();page.wait_for_selector('.departure')
                 assert 'Ferry' in page.locator('#stop-title').inner_text()
+                assert meeting() != '8330'
+                page.fill('#date',edition['through'])
+                page.dispatch_event('#date','change')
+                meeting()
                 page.locator('#search').fill('<img src=x onerror=alert(1)>')
                 assert page.locator('#stop-results img').count()==0
                 assert '0 matching' in page.locator('#search-status').inner_text()
