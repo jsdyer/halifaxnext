@@ -1,4 +1,4 @@
-import {ZONE,localDate,matchingStops,feedState,scheduled,departures,activeAlerts,safeLink,mercator} from './model.mjs';
+import {afterWalk,ZONE,localDate,matchingStops,feedState,scheduled,departures,activeAlerts,safeLink,mercator} from './model.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 let index,config,stop,rows=[],live={},saved=[],shown=15,selection=0,mapOpen=false,loading=false,decoder,nextMessage=0;
 const pendingDecode=new Map();
@@ -21,14 +21,68 @@ function setURL(){
   link.textContent='Plan from stop '+stop.code+' in Meet by Time →';
   link.hidden=false;
   const u=new URL(location.href);u.searchParams.set('stop',stop.id);if($('route').value)u.searchParams.set('route',$('route').value);else u.searchParams.delete('route');if($('date').value!==localDate())u.searchParams.set('date',$('date').value);else u.searchParams.delete('date');history.replaceState(null,'',u)}
-async function choose(id){const selected=index.stops.find(s=>s.id===id);if(!selected)return;const ticket=++selection;stop=selected;shown=15;rows=[];live.trips=undefined;live.tripsError=undefined;$('stop-title').textContent=stop.name;$('stop-code').textContent='STOP '+stop.code+' · '+stop.routes.length+' ROUTES';$('departures').textContent='Loading stop timetable…';if($('route').value&&!stop.routes.includes($('route').value))$('route').value='';renderSaved();search();setURL();
+async function choose(id){const selected=index.stops.find(s=>s.id===id);if(!selected)return;const ticket=++selection;stop=selected;shown=15;rows=[];$('walk-match').hidden=true;$('walk').disabled=true;live.trips=undefined;live.tripsError=undefined;$('stop-title').textContent=stop.name;$('stop-code').textContent='STOP '+stop.code+' · '+stop.routes.length+' ROUTES';$('departures').textContent='Loading stop timetable…';if($('route').value&&!stop.routes.includes($('route').value))$('route').value='';renderSaved();search();setURL();
  try{if(!buckets.has(stop.bucket)){const r=await fetch('./data/stops-'+stop.bucket+'.json?v='+index.sha256);if(!r.ok)throw Error();const b=await r.json();if(b.edition!==index.sha256||b.schema!==1)throw Error();buckets.set(stop.bucket,b.stops)}if(ticket!==selection)return;rows=buckets.get(stop.bucket)[id]||[];render();await refresh()}
  catch{if(ticket===selection)$('departures').textContent='This stop timetable could not be loaded. Reload the page to retrieve a consistent schedule edition.'}
 }
 function stamp(feed){const r=live[feed];return r?.data?.timestamp?'Source '+fmt(r.data.timestamp*1000,true):'No source timestamp'}
-function render(){if(!stop)return;const now=Date.now(),date=$('date').value,today=localDate(now),route=$('route').value;
- if(!date||date<index.start||date>index.through){$('departures').textContent='Choose a date within the published schedule: '+index.start+' to '+index.through+'.';return}
+function renderWalk(list,now,date){
+  const field=$('walk'), output=$('walk-match');
+  const today=date===localDate(now);
+  field.disabled=!today;
+  $('walk-note').textContent=today
+    ? 'Enter walking time plus any boarding buffer. Your estimate stays in this tab. Times can change.'
+    : 'Walking time applies when viewing today in Halifax. Choose today to compare departures from now.';
+  output.hidden=!today || (!field.value && !field.validity.badInput);
+  if(output.hidden)return;
+  $('walk-options').replaceChildren();
+  const warning=$('walk-conflicts');
+  warning.hidden=true;
+  if(!field.validity.valid){
+    $('walk-ready').textContent='Enter whole minutes from 0 to '+field.max+'.';
+    return;
+  }
+  const {ready,options,conflicts}=afterWalk(list,field.valueAsNumber,now);
+  const clock=ms=>fmt(ms,localDate(ms)!==date);
+  const count=options.length;
+  $('walk-ready').textContent='At the stop around '+clock(ready)+' · '+
+    (count===2?'Next two departures':count===1?'One later departure in this timetable':'No later departure in this timetable');
+  if(conflicts.length){
+    warning.hidden=false;
+    warning.replaceChildren(el('strong','Last service before you arrive'));
+    for(const trip of conflicts){
+      const source=trip.kind==='live'?'Predicted '+clock(trip.time)+' · scheduled '+clock(trip.scheduled):'Scheduled '+clock(trip.time);
+      warning.append(el('p','Route '+routeName(trip.route)+' · '+source+' · Service date '+trip.date));
+    }
+  }
+  for(const trip of options){
+    const card=el('article'), name=trip.headsign || 'Route '+routeName(trip.route);
+    const predicted=trip.kind==='live';
+    const time=(predicted?'Predicted ':'Scheduled ')+clock(trip.time);
+    const margin=Math.floor((trip.time-ready)/60000);
+    const note=(predicted?'Scheduled '+clock(trip.scheduled)+' · ':'')+
+      (margin?margin+' min to spare':'Under 1 min to spare')+
+      (trip.date!==date || localDate(trip.time)!==date?' · Service date '+trip.date:'');
+    card.append(el('strong',time),el('p',name),el('p',note,'small'));
+    if(predicted && trip.uncertainty)card.append(el('p','Prediction uncertainty ±'+Math.ceil(trip.uncertainty/60)+' min','small'));
+    $('walk-options').append(card);
+  }
+}
+let expiry;
+function render(){if(!stop)return;
+ clearTimeout(expiry);const now=Date.now(),date=$('date').value,today=localDate(now),route=$('route').value;
+ if(!date||date<index.start||date>index.through){$('walk-match').hidden=true;$('walk').disabled=true;$('departures').textContent='Choose a date within the published schedule: '+index.start+' to '+index.through+'.';return}
  const list=departures(index,rows,stop.id,date,route,live.trips,now,config.stale_seconds),state=feedState(live.trips,now,config.stale_seconds);
+ // Expire predictions between polls, including when automatic requests are paused.
+ if(date===today && state==='live'){
+   let boundary=live.trips.data.timestamp*1000+config.stale_seconds*1000;
+   for(const update of live.trips.data.entities){
+     const expires=update.timestamp*1000+config.stale_seconds*1000;
+     if(expires>=now && expires<boundary)boundary=expires;
+   }
+   expiry=setTimeout(()=>{if(!document.hidden)render()},boundary-now+1);
+ }
+ renderWalk(list,now,date);
  $('live-status').textContent=date!==today?'Showing the selected day’s timetable. Live updates apply to today only.':state==='live'?'Live predictions checked · '+stamp('trips')+'. Timetable times remain labelled scheduled.':state==='empty'?'The live feed has no predictions for this stop · '+stamp('trips')+'. Showing scheduled times.':state==='stale'?'The live source is stale · '+stamp('trips')+'. Showing scheduled times.':(live.tripsError||'Live updates not yet available.')+' Showing scheduled times.';
  $('departures').replaceChildren(...list.slice(0,shown).map(r=>{const item=el('article',undefined,'departure'),pill=el('span',routeName(r.route),'route-pill'),body=el('div'),time=el('div',undefined,'time');body.append(el('h3',r.headsign||index.routes.find(x=>x.id===r.route)?.name||'Trip '+r.trip));const detail=[];if(r.kind==='live'){const delta=Math.round((r.time-r.scheduled)/60000);detail.push('Scheduled '+fmt(r.scheduled)+(delta>0?' · '+delta+' min later':delta<0?' · '+Math.abs(delta)+' min earlier':' · on time'));if(r.uncertainty)detail.push('Prediction uncertainty ±'+Math.ceil(r.uncertainty/60)+' min')}else detail.push(localDate(r.time)!==date?'Departs '+localDate(r.time):'Timetable departure');body.append(el('p',detail.join(' · ')));const minutes=Math.ceil((r.time-now)/60000);time.append(el('span',date===today&&minutes>=0&&minutes<60?(minutes===0?'Due':minutes+' min'):fmt(r.time)),el('span',r.kind,'badge '+r.kind));item.append(pill,body,time);return item}));if(!list.length)$('departures').textContent='No scheduled departures remain for this selection. Try another route, stop or service date.';
  $('more').hidden=list.length<=shown;const all=scheduled(index,rows,date,route),last=new Map();for(const r of all)if(!last.has(r.route)||last.get(r.route).time<r.time)last.set(r.route,r);
@@ -50,6 +104,12 @@ async function start(){const responses=await Promise.all([fetch('./config.json')
  for(const r of [...index.routes].sort((a,b)=>a.type===4?-1:b.type===4?1:a.short.localeCompare(b.short,undefined,{numeric:true})))$('route').add(new Option((r.type===4?'Ferry · ':'')+(r.short||r.id)+' · '+r.name,r.id));if(index.routes.some(r=>r.id===query.get('route')))$('route').value=query.get('route');
  const ferryIds=index.routes.filter(r=>r.type===4).map(r=>r.id);for(const s of index.stops.filter(s=>s.routes.some(r=>ferryIds.includes(r)))){const b=el('button',s.name,'secondary');b.onclick=()=>choose(s.id);$('ferries').append(b)}
  $('coverage').textContent='Official schedule '+index.edition+' covers '+index.start+' to '+index.through+'. Download checked '+new Date(index.retrieved).toLocaleString('en-CA',{timeZone:ZONE})+' Halifax time. '+index.trips.length.toLocaleString()+' trips; '+index.stop_times.toLocaleString()+' stop times. Daily checks do not extend the source’s valid date range.';
+ $('walk').max=Number.isSafeInteger(config.max_walk_minutes)&&config.max_walk_minutes>0?config.max_walk_minutes:120;
+ $('walk').oninput=()=>{
+   if(!stop || $('walk').disabled)return;
+   const now=Date.now(),date=$('date').value;
+   renderWalk(departures(index,rows,stop.id,date,$('route').value,live.trips,now,config.stale_seconds),now,date);
+ };
  $('search').oninput=search;$('route').onchange=()=>{search();shown=15;render()};$('date').onchange=()=>{shown=15;render()};$('refresh').onclick=refresh;$('more').onclick=()=>{shown+=30;render()};$('save').onclick=()=>{if(!stop)return;saved=saved.includes(stop.id)?saved.filter(id=>id!==stop.id):[...saved,stop.id].slice(-30);savePrefs()};$('clear-saved').onclick=()=>{saved=[];savePrefs()};$('map-toggle').onclick=()=>{mapOpen=!mapOpen;$('map').hidden=!mapOpen;$('map-toggle').textContent=mapOpen?'Hide street map':'Show street map';renderVehicles()};$('nearby').onclick=()=>{if(!navigator.geolocation){$('search-status').textContent='Location is unavailable in this browser.';return}$('search-status').textContent='Waiting for your browser’s location permission…';navigator.geolocation.getCurrentPosition(p=>{const lat=p.coords.latitude,lon=p.coords.longitude,s=[...index.stops].sort((a,b)=>((a.lat-lat)**2+(a.lon-lon)**2*Math.cos(lat*Math.PI/180)**2)-((b.lat-lat)**2+(b.lon-lon)**2*Math.cos(lat*Math.PI/180)**2))[0];if(Math.abs(s.lat-lat)+Math.abs(s.lon-lon)>1){$('search-status').textContent='Your location is outside the Halifax stop network. Search a street or stop number instead.';return}$('search').value=s.id;choose(s.id)},()=>{$('search-status').textContent='Location was not available. Search a street or stop number instead.'},{timeout:12000,maximumAge:60000})};
  const stopParam = query.get('stop');
  const preset = document.body.dataset.presetStop;

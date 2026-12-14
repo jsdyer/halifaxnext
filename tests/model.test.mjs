@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-import {localDate,activeService,serviceEpoch,matchingStops,feedState,scheduled,withLive,departures,activeAlerts,safeLink} from '../web/model.mjs';
+import {afterWalk,localDate,activeService,serviceEpoch,matchingStops,feedState,scheduled,withLive,departures,activeAlerts,safeLink} from '../web/model.mjs';
 const index=JSON.parse(readFileSync(new URL('../web/data/index.json',import.meta.url))),service={start:'2026-01-01',end:'2026-12-31',days:[0,1,1,1,1,1,0],exceptions:{'2026-11-25':2,'2026-11-28':1}};
 test('calendar exceptions override weekdays and bounds',()=>{assert.equal(activeService(service,'2026-11-25'),false);assert.equal(activeService(service,'2026-11-28'),true);assert.equal(activeService(service,'2026-11-29'),false);assert.equal(activeService(service,'2027-01-04'),false)});
 test('Atlantic service time uses seasonal UTC offset and >24 hour times',()=>{assert.equal(new Date(serviceEpoch('2026-11-25')).toISOString(),'2026-11-25T04:00:00.000Z');assert.equal(new Date(serviceEpoch('2026-07-25')).toISOString(),'2026-07-25T03:00:00.000Z');assert.equal(localDate(serviceEpoch('2026-11-25')+25*3600000),'2026-11-26')});
@@ -21,4 +21,27 @@ test('a ferry trip ending at a terminal cannot board there even when its source 
     services:{work:service}, ferry_final_sequences:{inbound:5,outbound:9}};
   const rows = [[0,36000,5,0],[1,36300,3,0]];
   assert.deepEqual(scheduled(sample,rows,'2026-11-26').map(r => r.trip), ['outbound']);
+});
+
+test('walking cutoff includes equal times, skips unusable trips and groups last trips by route and service day',()=>{
+  const sample=(time,kind='scheduled',date='2026-11-25')=>({...row,kind,date,time:now+time});
+  const prev=sample(60100,'live','2026-11-24');
+  const onTime=sample(420000), later=sample(500000,'live');
+  const list=[sample(-100),prev,sample(419999),onTime,sample(430000,'cancelled'),sample(450000,'skipped'),sample(460000,'deleted'),later,sample(600000)];
+  const walk=afterWalk(list,7,now);
+  assert.equal(walk.ready,now+420000);
+  assert.deepEqual(walk.options,[onTime,later]);
+  assert.deepEqual(walk.conflicts,[prev]);
+  assert.deepEqual(afterWalk([],0,now).options,[]);
+  assert.throws(()=>afterWalk(list,1.5,now));
+  assert.throws(()=>afterWalk(list,-2,now));
+});
+test('a fresh delay may make a departure eligible and aging out restores the scheduled conflict',()=>{
+  const updated=update();
+  const usable=afterWalk(withLive([row],'s',updated,now),12,now);
+  assert.equal(usable.options[0].kind,'live');
+  const later=now+181000;
+  const stale=afterWalk(withLive([row],'s',updated,later),12,later);
+  assert.deepEqual(stale.options,[]);
+  assert.equal(stale.conflicts[0].kind,'scheduled');
 });

@@ -33,3 +33,18 @@ export function departures(index,stopRows,stop,date,route,live,now=Date.now(),ma
 export function activeAlerts(result,stop,routes,now=Date.now()){if(!result?.data?.entities)return [];const t=now/1000;return result.data.entities.filter(a=>(!a.periods.length||a.periods.some(p=>(p.start===null||p.start<=t)&&(p.end===null||p.end>t)))&&(!a.targets.length||a.targets.some(x=>(!x.stop||x.stop===stop)&&(!x.route||routes.includes(x.route)))))}
 export function safeLink(value){try{const u=new URL(value);return u.protocol==='https:'?u.href:null}catch{return null}}
 export function mercator(lat,lon,zoom){const n=2**zoom*256,clamped=Math.max(-85,Math.min(85,lat)),s=Math.sin(clamped*Math.PI/180);return {x:(lon+180)/360*n,y:(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n}}
+
+// Input is the selected stop's time-ordered departures with stale predictions
+// already replaced. Keep GTFS service days separate across midnight.
+export function afterWalk(list, minutes, now=Date.now()) {
+  if(!Number.isSafeInteger(minutes) || minutes<0) throw RangeError('Invalid walking time');
+  const ready=now+minutes*60000;
+  const options=[], last=new Map();
+  for(const trip of list){
+    if(!['scheduled','live'].includes(trip.kind) || trip.time<now) continue;
+    if(trip.time>=ready && options.length<2) options.push(trip);
+    last.set(trip.date+'/'+trip.route,trip);
+  }
+  const conflicts=[...last.values()].filter(trip=>trip.time<ready);
+  return {ready,options,conflicts};
+}
