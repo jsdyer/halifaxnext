@@ -45,3 +45,13 @@ test('a fresh delay may make a departure eligible and aging out restores the sch
   assert.deepEqual(stale.options,[]);
   assert.equal(stale.conflicts[0].kind,'scheduled');
 });
+
+test('terminal arrivals do not board, while earlier loop calls and a new trip at the bay do', () => {
+  const sample = {
+    trips:[['loop','1','work','Bridge'],['onward','1','work','Mumford'],['ferry','FerW','work','Woodside']],
+    services:{work:service}, final_sequences:[10,8,2]
+  };
+  const rows = [[0,22020,10,0],[0,21780,3,0],[1,22100,1,0],[1,22150,2,1],[2,22200,2,0]];
+  const result = scheduled(sample,rows,'2026-11-26');
+  assert.deepEqual(result.map(r => [r.trip, r.sequence]), [['loop',3],['onward',1]]);
+});

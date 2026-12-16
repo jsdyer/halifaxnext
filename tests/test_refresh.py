@@ -3,7 +3,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from refresh import collect, seconds
 
-def archive(extra=False):
+def archive(extra=False,duplicate=None):
     rows={
     'feed_info.txt':[['feed_start_date','feed_end_date','feed_version'],['20261124','20261129','test']],
     'routes.txt':[['route_id','route_short_name','route_long_name','route_type'],['1','1','One','3']],
@@ -13,6 +13,7 @@ def archive(extra=False):
     'trips.txt':[['trip_id','route_id','service_id','trip_headsign','direction_id'],['t','1','d','Downtown','0']],
     'stop_times.txt':[['trip_id','stop_id','stop_sequence','departure_time','pickup_type'],['t','s','1','25:02:00','0']]}
     if extra:rows['stops.txt'].append(['future-stop','future-stop','New stop','44.66','-63.58','0']);rows['stop_times.txt'].append(['t','future-stop','2','25:03:00','0'])
+    if duplicate:rows[duplicate].append(rows[duplicate][-1][:])
     b=io.BytesIO()
     with zipfile.ZipFile(b,'w') as z:
         for name,table in rows.items():
@@ -31,3 +32,8 @@ class CollectorTests(unittest.TestCase):
             self.assertEqual(sum(len(v) for bucket in b for v in bucket.values()),count)
     def test_bad_zip_does_not_produce_a_capture(self):
         with self.assertRaises(zipfile.BadZipFile):collect(b'broken',{})
+
+    def test_ambiguous_keys_are_rejected_before_indexing(self):
+        for name in ('routes','stops','trips','calendar','calendar_dates'):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'duplicate'):
+                collect(archive(duplicate=name+'.txt'), {})

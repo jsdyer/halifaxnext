@@ -35,23 +35,31 @@ def collect(raw, config, retrieved=None):
         if info.file_size > 90000000:
             raise ValueError('GTFS table exceeds limit')
         return list(csv.DictReader(io.TextIOWrapper(z.open(name), encoding='utf-8-sig')))
+    def unique_rows(name, *fields):
+        seen = set()
+        for row in rows(name):
+            key = tuple(row[field] for field in fields)
+            if not all(part.strip() for part in key) or key in seen:
+                raise ValueError(f"Missing or duplicate {'/'.join(fields)} in {name}")
+            seen.add(key)
+            yield row
     info = rows('feed_info.txt')[0]
     start, through = iso(info['feed_start_date']), iso(info['feed_end_date'])
     if start > through:
         raise ValueError('Inverted feed coverage')
-    routes = {r['route_id']: {'id':r['route_id'], 'short':r['route_short_name'], 'name':r['route_long_name'], 'type':int(r['route_type'])} for r in rows('routes.txt')}
-    stops = {s['stop_id']: {'id':s['stop_id'],'code':s['stop_code'],'name':s['stop_name'],'lat':float(s['stop_lat']),'lon':float(s['stop_lon']),'routes':set()} for s in rows('stops.txt') if s.get('location_type','') in ('','0')}
+    routes = {r['route_id']: {'id':r['route_id'], 'short':r['route_short_name'], 'name':r['route_long_name'], 'type':int(r['route_type'])} for r in unique_rows('routes.txt','route_id')}
+    stops = {s['stop_id']: {'id':s['stop_id'],'code':s['stop_code'],'name':s['stop_name'],'lat':float(s['stop_lat']),'lon':float(s['stop_lon']),'routes':set()} for s in unique_rows('stops.txt','stop_id') if s.get('location_type','') in ('','0')}
     if not routes or not stops or len(stops)>20000 or len(routes)>1000:
         raise ValueError('Missing or excessive GTFS coverage')
     for s in stops.values():
         if not 42 <= s['lat'] <= 47 or not -67 <= s['lon'] <= -58:
             raise ValueError('Stop outside Halifax regional bounds')
-    services = {r['service_id']: {'start':iso(r['start_date']),'end':iso(r['end_date']),'days':[int(r[d]) for d in ['sunday','monday','tuesday','wednesday','thursday','friday','saturday']],'exceptions':{}} for r in rows('calendar.txt')}
-    for row in rows('calendar_dates.txt'):
+    services = {r['service_id']: {'start':iso(r['start_date']),'end':iso(r['end_date']),'days':[int(r[d]) for d in ['sunday','monday','tuesday','wednesday','thursday','friday','saturday']],'exceptions':{}} for r in unique_rows('calendar.txt','service_id')}
+    for row in unique_rows('calendar_dates.txt','service_id','date'):
         service=services.setdefault(row['service_id'],{'start':start,'end':through,'days':[0]*7,'exceptions':{}})
         service['exceptions'][iso(row['date'])]=int(row['exception_type'])
     trips=[]; indices={}
-    for t in rows('trips.txt'):
+    for t in unique_rows('trips.txt','trip_id'):
         if t['route_id'] not in routes or t['service_id'] not in services:
             raise ValueError('Trip refers to missing route/service')
         indices[t['trip_id']]=len(trips)

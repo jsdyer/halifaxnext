@@ -14,18 +14,29 @@ def load_sources(stage):
     folder = stage / "data"
     path = folder / "index.json"
     index = json.loads(path.read_text())
-    ferry_routes = {route["id"] for route in index["routes"] if route["type"] == 4}
-    ferry_trips = {n for n, trip in enumerate(index["trips"]) if trip[1] in ferry_routes}
-    # Some published terminal arrival rows allow pickup even though the trip ends there.
-    # Use the final sequence in the whole trip, independent of route headsign or stop numbering.
-    final = {}
+    # The final call may allow pickup, even on an inbound bus or ferry with no
+    # further stops. Each trip has its own sequence (including continuations on
+    # the same vehicle). A loop can serve the same stop earlier in the trip.
+    sequences = [set() for _ in index["trips"]]
+    expected = {s["id"]: f"stops-{s['bucket']}.json" for s in index["stops"]}
+    count = 0
     for shard in folder.glob("stops-*.json"):
-        for rows in json.loads(shard.read_text())["stops"].values():
+        data = json.loads(shard.read_text())
+        if data.get("schema") != 1 or data.get("edition") != index["sha256"]:
+            raise ValueError(f"Wrong timetable edition or schema in {shard.name}")
+        for stop, rows in data["stops"].items():
+            if expected.pop(stop, None) != shard.name:
+                raise ValueError(f"Unexpected stop in {shard.name}")
             for trip, _, seq, _ in rows:
-                if trip in ferry_trips:
-                    trip_id = index["trips"][trip][0]
-                    final[trip_id] = max(seq, final.get(trip_id, -1))
-    index["ferry_final_sequences"] = final
+                if type(trip) is not int or not 0 <= trip < len(sequences):
+                    raise ValueError("Stop time refers to an unknown trip")
+                if type(seq) is not int or seq < 0 or seq in sequences[trip]:
+                    raise ValueError("Invalid or duplicate stop sequence in trip")
+                sequences[trip].add(seq)
+                count += 1
+    if expected or count != index["stop_times"] or not all(sequences):
+        raise ValueError("Incomplete stop timetable")
+    index["final_sequences"] = [max(calls) for calls in sequences]
     path.write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     return folder, index
 
@@ -55,8 +66,8 @@ def case_content(sources, stop_id):
             break
         departures = []
         for trip_number, seconds, sequence, pickup in bucket["stops"].get(stop_id, []):
-            trip, route, service, _, _ = index["trips"][trip_number]
-            if pickup != 1 and sequence != index["ferry_final_sequences"].get(trip) and runs_on(index["services"][service], day):
+            _, route, service, _, _ = index["trips"][trip_number]
+            if pickup != 1 and sequence != index["final_sequences"][trip_number] and runs_on(index["services"][service], day):
                 departures.append((seconds, route))
         if departures:
             rows = []

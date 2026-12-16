@@ -6,6 +6,7 @@ import tempfile
 import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build import ROOT, build, metadata
+from place_pages import load_sources
 
 
 class BuildTests(unittest.TestCase):
@@ -33,6 +34,30 @@ class BuildTests(unittest.TestCase):
         self.assertRegex(page, r'href="\./style\.css\?v=[a-f0-9]{16}"')
         self.assertFalse((self.root / "dist/private.txt").exists())
         self.assertTrue((self.root / "dist/.nojekyll").exists())
+
+    def test_terminal_calls_use_the_entire_trip_and_same_edition(self):
+        data = self.root / "sample/data"
+        data.mkdir(parents=True)
+        sample = {"sha256": "new", "trips": [["inbound"], ["outbound"]], "stop_times": 4,
+                  "stops": [{"id": "bay", "bucket": 0}, {"id": "street", "bucket": 1}]}
+        (data / "index.json").write_text(json.dumps(sample))
+
+        def write_shard(n, stop, rows, edition="new"):
+            shard = {"schema": 1, "edition": edition, "stops": {stop: rows}}
+            (data / f"stops-{n}.json").write_text(json.dumps(shard))
+
+        write_shard(0, "bay", [[0, 300, 10, 0], [1, 360, 1, 0]])
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            load_sources(data.parent)
+        write_shard(1, "street", [[0, 240, 9, 0], [1, 420, 2, 0]], "old")
+        with self.assertRaisesRegex(ValueError, "edition"):
+            load_sources(data.parent)
+        write_shard(1, "street", [[0, 240, 10, 0], [1, 420, 2, 0]])
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            load_sources(data.parent)
+        write_shard(1, "street", [[0, 240, 9, 0], [1, 420, 2, 0]])
+        _, index = load_sources(data.parent)
+        self.assertEqual(index["final_sequences"], [10, 2])
 
     def test_reporting_is_scoped_to_initialized_coolcode_tools(self):
         for owner, slug, enabled in [

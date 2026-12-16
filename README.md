@@ -10,7 +10,7 @@ Search 8330 for Spring Garden Road before Dresden Row, or open a ferry-terminal 
 
 The walking comparison starts at the current time in Halifax. Enter whole minutes including any extra time needed to board. Clear the box to hide the comparison. The next two eligible trips leave at or after the exact cutoff, before rounding displayed times. Fresh predictions override scheduled times. Cancelled, skipped and deleted trips are excluded. The last-service warning identifies a remaining departure that falls before arrival with no later usable trip on that route and GTFS service date. A route can run again on another service date. A past trip or a fully cancelled service does not trigger this walking warning. Check alerts and allow a margin. Walking time is neither saved nor added to links.
 
-The ferry board excludes a trip’s final stop even when the source permits pickup there. This keeps inbound terminal arrivals out of the departures list.
+The departures board excludes the last stop of each bus or ferry trip even when the timetable permits pickup there. An earlier visit to the same stop on a loop or a new trip on the same vehicle can still be a departure. The build checks that each stop file belongs to the same timetable and that each trip has distinct stop sequences before identifying its final call.
 
 Direct examples
 
