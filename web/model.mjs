@@ -48,3 +48,19 @@ export function afterWalk(list, minutes, now=Date.now()) {
   const conflicts=[...last.values()].filter(trip=>trip.time<ready);
   return {ready,options,conflicts};
 }
+
+// A service day can run past midnight. Offer a link only if both schedules
+// agree on the last departure for the same local day, route and stop.
+export function timetableLink(coverage,digest,stop,trip) {
+  if(!coverage || !digest || digest!==coverage.sha256 || !/^\d+$/.test(stop.id) ||
+     !/^[A-Z0-9]+$/.test(trip.route) || !Number.isSafeInteger(trip.scheduled)) return null;
+  const entity='halifax:'+stop.id;
+  const board=coverage.stops?.[entity];
+  if(!board || !board.code || board.code!==stop.code || localDate(trip.scheduled)!==trip.date) return null;
+  const match=board.days?.[trip.date]?.[trip.route];
+  if(!Array.isArray(match) || match[0]!==trip.scheduled/1000 ||
+     typeof match[1]!=='string' || !match[1].trim()) return null;
+  const after=new Intl.DateTimeFormat('en-GB',{timeZone:ZONE,hourCycle:'h23',hour:'2-digit',minute:'2-digit'}).format(trip.scheduled);
+  const params=new URLSearchParams({agency:'halifax',line:trip.route,stop:entity,to:match[1],date:trip.date,after});
+  return 'https://coolcode.ca/transitreceipt/?'+params+'#bus-guide';
+}

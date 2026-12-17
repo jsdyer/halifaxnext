@@ -1,4 +1,4 @@
-import {afterWalk,ZONE,localDate,matchingStops,feedState,scheduled,departures,activeAlerts,safeLink,mercator} from './model.mjs';
+import {timetableLink,afterWalk,ZONE,localDate,matchingStops,feedState,scheduled,departures,activeAlerts,safeLink,mercator} from './model.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 let index,config,stop,rows=[],live={},saved=[],shown=15,selection=0,mapOpen=false,loading=false,decoder,nextMessage=0;
 const pendingDecode=new Map();
@@ -21,7 +21,7 @@ function setURL(){
   link.textContent='Plan from stop '+stop.code+' in Meet by Time →';
   link.hidden=false;
   const u=new URL(location.href);u.searchParams.set('stop',stop.id);if($('route').value)u.searchParams.set('route',$('route').value);else u.searchParams.delete('route');if($('date').value!==localDate())u.searchParams.set('date',$('date').value);else u.searchParams.delete('date');history.replaceState(null,'',u)}
-async function choose(id){const selected=index.stops.find(s=>s.id===id);if(!selected)return;const ticket=++selection;stop=selected;shown=15;rows=[];$('walk-match').hidden=true;$('walk').disabled=true;live.trips=undefined;live.tripsError=undefined;$('stop-title').textContent=stop.name;$('stop-code').textContent='STOP '+stop.code+' · '+stop.routes.length+' ROUTES';$('departures').textContent='Loading stop timetable…';if($('route').value&&!stop.routes.includes($('route').value))$('route').value='';renderSaved();search();setURL();
+async function choose(id){const selected=index.stops.find(s=>s.id===id);if(!selected)return;const ticket=++selection;stop=selected;shown=15;rows=[];$('last').replaceChildren();$('walk-match').hidden=true;$('walk').disabled=true;live.trips=undefined;live.tripsError=undefined;$('stop-title').textContent=stop.name;$('stop-code').textContent='STOP '+stop.code+' · '+stop.routes.length+' ROUTES';$('departures').textContent='Loading stop timetable…';if($('route').value&&!stop.routes.includes($('route').value))$('route').value='';renderSaved();search();setURL();
  try{if(!buckets.has(stop.bucket)){const r=await fetch('./data/stops-'+stop.bucket+'.json?v='+index.sha256);if(!r.ok)throw Error();const b=await r.json();if(b.edition!==index.sha256||b.schema!==1)throw Error();buckets.set(stop.bucket,b.stops)}if(ticket!==selection)return;rows=buckets.get(stop.bucket)[id]||[];render();await refresh()}
  catch{if(ticket===selection)$('departures').textContent='This stop timetable could not be loaded. Reload the page to retrieve a consistent schedule edition.'}
 }
@@ -68,10 +68,34 @@ function renderWalk(list,now,date){
     $('walk-options').append(card);
   }
 }
-let expiry;
+let expiry,receiptCoverage;
+function lastService(trip,passed){
+  const row=el('p',routeName(trip.route)+' · '+fmt(trip.time,true)+(passed?' · passed':''));
+  const href=timetableLink(receiptCoverage,index.sha256,stop,trip);
+  if(href){
+    const link=el('a','Open Route '+routeName(trip.route)+' in Transit Receipt →');
+    link.href=href;
+    link.referrerPolicy='no-referrer';
+    row.append(link);
+  }
+  return row;
+}
+async function loadCoverage(){
+  // A fixed file for all passengers. Never send a search, stop or trip.
+  try{
+    const response=await fetch('../transitreceipt/data/halifax-links.json',{
+      credentials:'omit', referrerPolicy:'no-referrer', signal:AbortSignal.timeout(12000)
+    });
+    if(!response.ok)return;
+    const coverage=await response.json();
+    if(coverage?.sha256!==index.sha256)return;
+    receiptCoverage=coverage;
+    if(stop && rows.length)render();
+  } catch { /* Departure boards work without the optional link index. */ }
+}
 function render(){if(!stop)return;
  clearTimeout(expiry);const now=Date.now(),date=$('date').value,today=localDate(now),route=$('route').value;
- if(!date||date<index.start||date>index.through){$('walk-match').hidden=true;$('walk').disabled=true;$('departures').textContent='Choose a date within the published schedule: '+index.start+' to '+index.through+'.';return}
+ if(!date||date<index.start||date>index.through){$('last').replaceChildren();$('walk-match').hidden=true;$('walk').disabled=true;$('departures').textContent='Choose a date within the published schedule: '+index.start+' to '+index.through+'.';return}
  const list=departures(index,rows,stop.id,date,route,live.trips,now,config.stale_seconds),state=feedState(live.trips,now,config.stale_seconds);
  // Expire predictions between polls, including when automatic requests are paused.
  if(date===today && state==='live'){
@@ -86,7 +110,7 @@ function render(){if(!stop)return;
  $('live-status').textContent=date!==today?'Showing the selected day’s timetable. Live updates apply to today only.':state==='live'?'Live predictions checked · '+stamp('trips')+'. Timetable times remain labelled scheduled.':state==='empty'?'The live feed has no predictions for this stop · '+stamp('trips')+'. Showing scheduled times.':state==='stale'?'The live source is stale · '+stamp('trips')+'. Showing scheduled times.':(live.tripsError||'Live updates not yet available.')+' Showing scheduled times.';
  $('departures').replaceChildren(...list.slice(0,shown).map(r=>{const item=el('article',undefined,'departure'),pill=el('span',routeName(r.route),'route-pill'),body=el('div'),time=el('div',undefined,'time');body.append(el('h3',r.headsign||index.routes.find(x=>x.id===r.route)?.name||'Trip '+r.trip));const detail=[];if(r.kind==='live'){const delta=Math.round((r.time-r.scheduled)/60000);detail.push('Scheduled '+fmt(r.scheduled)+(delta>0?' · '+delta+' min later':delta<0?' · '+Math.abs(delta)+' min earlier':' · on time'));if(r.uncertainty)detail.push('Prediction uncertainty ±'+Math.ceil(r.uncertainty/60)+' min')}else detail.push(localDate(r.time)!==date?'Departs '+localDate(r.time):'Timetable departure');body.append(el('p',detail.join(' · ')));const minutes=Math.ceil((r.time-now)/60000);time.append(el('span',date===today&&minutes>=0&&minutes<60?(minutes===0?'Due':minutes+' min'):fmt(r.time)),el('span',r.kind,'badge '+r.kind));item.append(pill,body,time);return item}));if(!list.length)$('departures').textContent='No scheduled departures remain for this selection. Try another route, stop or service date.';
  $('more').hidden=list.length<=shown;const all=scheduled(index,rows,date,route),last=new Map();for(const r of all)if(!last.has(r.route)||last.get(r.route).time<r.time)last.set(r.route,r);
- $('last').replaceChildren(...[...last.values()].sort((a,b)=>a.time-b.time).map(r=>el('p',routeName(r.route)+' · '+fmt(r.time,true)+(date===today&&r.time<now?' · passed':''))));if(!last.size)$('last').textContent='No service on this date.';
+ $('last').replaceChildren(...[...last.values()].sort((a,b)=>a.time-b.time).map(r=>lastService(r,date===today&&r.time<now)));if(!last.size)$('last').textContent='No service on this date.';
  const alerts=activeAlerts(live.alerts,stop.id,route?[route]:stop.routes,now),astate=feedState(live.alerts,now,config.stale_seconds);$('alert-status').textContent=astate==='unavailable'?'Alerts unavailable':(astate==='stale'?'Stale · ':'')+stamp('alerts');$('alerts').replaceChildren(...alerts.map(a=>{const box=el('article',undefined,'alert');box.append(el('h3',a.header||'Transit alert'),el('p',a.description));const u=safeLink(a.url);if(u){const link=el('a','Read the source alert ↗');link.href=u;link.rel='noopener noreferrer';box.append(link)}return box}));if(!alerts.length)$('alerts').textContent=astate==='unavailable'?'Service alerts could not be checked. Consult Halifax Transit before travelling.':astate==='stale'?'No relevant alert in the stale capture. Current alerts are unknown.':'No active alert in this capture for the selected stop and routes.';
  renderVehicles();setURL();
 }
@@ -111,6 +135,7 @@ async function start(){const responses=await Promise.all([fetch('./config.json')
    renderWalk(departures(index,rows,stop.id,date,$('route').value,live.trips,now,config.stale_seconds),now,date);
  };
  $('search').oninput=search;$('route').onchange=()=>{search();shown=15;render()};$('date').onchange=()=>{shown=15;render()};$('refresh').onclick=refresh;$('more').onclick=()=>{shown+=30;render()};$('save').onclick=()=>{if(!stop)return;saved=saved.includes(stop.id)?saved.filter(id=>id!==stop.id):[...saved,stop.id].slice(-30);savePrefs()};$('clear-saved').onclick=()=>{saved=[];savePrefs()};$('map-toggle').onclick=()=>{mapOpen=!mapOpen;$('map').hidden=!mapOpen;$('map-toggle').textContent=mapOpen?'Hide street map':'Show street map';renderVehicles()};$('nearby').onclick=()=>{if(!navigator.geolocation){$('search-status').textContent='Location is unavailable in this browser.';return}$('search-status').textContent='Waiting for your browser’s location permission…';navigator.geolocation.getCurrentPosition(p=>{const lat=p.coords.latitude,lon=p.coords.longitude,s=[...index.stops].sort((a,b)=>((a.lat-lat)**2+(a.lon-lon)**2*Math.cos(lat*Math.PI/180)**2)-((b.lat-lat)**2+(b.lon-lon)**2*Math.cos(lat*Math.PI/180)**2))[0];if(Math.abs(s.lat-lat)+Math.abs(s.lon-lon)>1){$('search-status').textContent='Your location is outside the Halifax stop network. Search a street or stop number instead.';return}$('search').value=s.id;choose(s.id)},()=>{$('search-status').textContent='Location was not available. Search a street or stop number instead.'},{timeout:12000,maximumAge:60000})};
+ loadCoverage();
  const stopParam = query.get('stop');
  const preset = document.body.dataset.presetStop;
  const initial = index.stops.some(s => s.id === stopParam) ? stopParam : preset || saved[0] || config.default_stop || index.stops[0].id;
@@ -118,6 +143,7 @@ async function start(){const responses=await Promise.all([fetch('./config.json')
    $('stop-title').textContent = 'The selected ferry stop is unavailable in this schedule';
  } else {
    await choose(initial);
+   if(location.hash==='#board' && stop?.id===initial)$('board').scrollIntoView({block:'start'});
  }
  setInterval(()=>{if(!document.hidden){render();if($('auto-live').checked)refresh()}},Math.max(30,config.poll_seconds)*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();if($('auto-live').checked)refresh()}})
 }

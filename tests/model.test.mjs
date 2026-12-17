@@ -55,3 +55,18 @@ test('terminal arrivals do not board, while earlier loop calls and a new trip at
   const result = scheduled(sample,rows,'2026-11-26');
   assert.deepEqual(result.map(r => [r.trip, r.sequence]), [['loop',3],['onward',1]]);
 });
+
+test('Receipt handoff requires the same edition, pickup and service day',async()=>{
+  const {timetableLink}=await import('../web/model.mjs');
+  const epoch=Date.parse('2026-12-16T23:41:37-04:00');
+  const stop={id:'6107',code:'6789'};
+  const trip={scheduled:epoch,date:'2026-12-16',route:'9B',time:epoch+30000};
+  const coverage={sha256:'edition',stops:{'halifax:6107':{code:'6789',days:{[trip.date]:{'9B':[epoch/1000,'A & B']}}}}};
+  const link=timetableLink(coverage,'edition',stop,trip);
+  assert.equal(link,'https://coolcode.ca/transitreceipt/?agency=halifax&line=9B&stop=halifax%3A6107&to=A+%26+B&date=2026-12-16&after=23%3A41#bus-guide');
+  for(const bad of [{scheduled:epoch+1000},{route:'9A'},{date:'2026-12-15'}])
+    assert.equal(timetableLink(coverage,'edition',stop,{...trip,...bad}),null);
+  assert.equal(timetableLink(coverage,'old',stop,trip),null);
+  assert.equal(timetableLink(coverage,'edition',{...stop,code:'6107'},trip),null);
+  assert.equal(timetableLink(null,'edition',stop,trip),null);
+});

@@ -6,7 +6,10 @@ Search any passenger stop by its number or street, filter by route, inspect a se
 
 <!-- coolcode:guide -->
 Search 8330 for Spring Garden Road before Dresden Row, or open a ferry-terminal shortcut. For today, enter seven minutes to see the first two departures after your walk and check for a last trip that leaves too soon. Live labels require a fresh source prediction; scheduled times are timetable entries, and a missing position does not mean a trip is cancelled. Last service uses the selected service date, including trips after midnight. Open Meet by Time under Last service to carry the public stop and service date into a two-person trip comparison. Searches, saved stops and coordinates stay behind.
+Try route 10A at stop 6107 on a weekday. Under Last service, a Transit Receipt link appears when both tools agree on the last scheduled pickup. Open its timetable and check the route’s historical performance where reported.
 <!-- /coolcode:guide -->
+
+Halifax Next checks one optional public file from CoolCode, `/transitreceipt/data/halifax-links.json`, without sending the selection. It compares GTFS digests, stop ID and number, route, calendar day and scheduled second before linking. Overnight trips on a different calendar day are excluded. The link carries only the matched stop, route, destination, date and local minute when opened. Transit Receipt builds this index with its timetable. If it is unavailable, departures work as usual.
 
 The walking comparison starts at the current time in Halifax. Enter whole minutes including any extra time needed to board. Clear the box to hide the comparison. The next two eligible trips leave at or after the exact cutoff, before rounding displayed times. Fresh predictions override scheduled times. Cancelled, skipped and deleted trips are excluded. The last-service warning identifies a remaining departure that falls before arrival with no later usable trip on that route and GTFS service date. A route can run again on another service date. A past trip or a fully cancelled service does not trigger this walking warning. Check alerts and allow a margin. Walking time is neither saved nor added to links.
 
