@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 552 150">
+  <title>A Halifax bus and harbour ferry at the Macdonald Bridge</title>
+  <defs>
+    <g id="tower" stroke="#77c8d3">
+      <path fill="#277498" stroke-width="2.3" d="M-8 99V9h4v90zm13 0V9h4v90Z"/>
+      <path stroke-width="1.7" d="M-4 11H5l-9 12h9L-4 11m0 14L5 38h-9l9-13H-4m0 15L5 53h-9l9-13H-4m0 15L5 68h-9l9-13H-4m0 15L5 83h-9l9-13H-4"/>
+      <path d="M-9 8h6m7 0h6" stroke="#ff9f61" stroke-width="3"/>
+    </g>
+    <g id="cabin" fill="#082c4b">
+      <rect x="0" width="9" height="8" rx="1"/><rect x="11" width="9" height="8" rx="1"/>
+      <rect x="22" width="9" height="8" rx="1"/><rect x="33" width="9" height="8" rx="1"/>
+    </g>
+    <g id="tire">
+      <circle r="12" fill="#06192d"/><circle r="6" fill="#d2ecef"/><circle r="3" fill="#5b7d9c"/>
+    </g>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#ffbf4a"/><stop offset="1" stop-color="#ff8664"/></linearGradient>
+  </defs>
+  <circle cx="360" cy="73" r="54" fill="url(#sky)"/>
+  <g stroke="#89cfde" stroke-width="2.5" fill="none">
+    <path d="M87 79Q168 63 231 12Q334 103 437 12Q499 65 567 76"/>
+    <path d="M97 75H552" stroke-width="5"/>
+  </g>
+  <path fill="none" stroke="#a0d6d8" stroke-width="1.4" d="M124 69v6m12-10v10m12-15v15m12-20v20m12-26v26m12-33v33m12-40v40m12-47v47m12-55v55m28-49v49m12-41v41m12-34v34m12-28v28m12-24v24m12-21v21m12-19v19m12-18v18m12-18v18m12-20v20m12-23v23m12-27v27m12-33v33m12-39v39m12-47v47m36-51v51m12-42v42m12-35v35m12-28v28m12-22v22m12-17v17m12-12v12m12-7v7"/>
+  <use href="#tower" x="231"/><use href="#tower" x="437"/>
+  <path fill="#22688b" d="M49 99V79h13V68h12v12h21V66h11v7h5V51h18v24h9V55h23v19h10V63h12v12h17v11h45V69h15v20h12V73h19V62h14v25h7V59h10v31h76V72h14v15h22V67h11v15h18V71h15V52h5V42h7V26h2v16h6v10h6v33h11V62h19v20h13v17Z"/>
+  <path fill="#0e4e78" d="M0 109 32 95h520v55H0Z"/>
+  <g fill="none" stroke="#3e96b0" stroke-width="2.5">
+   <path d="M243 103h76m153-2h49m-273 16h50m169-4h84m-279 19h54m35 5h71m27-8h77m-39 10h37"/>
+   <path stroke="#f3b058" d="M325 99h66m-71 7h76m-49 28h46"/>
+  </g>
+  <g transform="translate(299 63)">
+   <path fill="#fffdf1" d="M36 29V16h7V9h32v7h8v13Z"/>
+   <path stroke="#fff3d7" stroke-width="2" d="M59 12V-5m-5 4h11"/>
+   <path fill="#0b3054" d="M45 12h8v6h-8zm10 0h8v6h-8zm10 0h8v6h-8z"/>
+   <path fill="#ffc44c" d="M41 8h36v3H41zm-28 17h92v4H13z"/>
+   <path fill="#fbf8eb" d="M13 29h92l6 15H7Z"/>
+   <use href="#cabin" x="16" y="31"/><use href="#cabin" x="60" y="31"/>
+   <path stroke="#fdfbed" fill="#0a3659" stroke-width="2.5" d="m1 43 58 3 58-3-14 15H15Z"/>
+   <path d="M10 51h99l-7 7H17Z" fill="#f9a939"/>
+   <path d="M-7 58q12-5 24 0t24 0 24 0 24 0 24 0 16 0" fill="none" stroke="#b5f1f0" stroke-width="3"/>
+  </g>
+  <g transform="translate(64 39)">
+   <path d="M-57 89H205l33 21H-64V98Z" fill="#092943"/>
+   <path d="M-51 106H7m155 0h41" stroke="#ffbd3d" stroke-width="3"/>
+   <path fill="#fdf9e8" stroke="#062241" stroke-width="3" d="M1 75 6 21Q7 9 16 7L135 4l43 6q6 1 7 9l2 59q0 6-8 7L37 90 4 85Z"/>
+   <path fill="#ffbd3d" d="m20 6 6-6 85-3 19 7Z"/>
+   <path fill="#103653" d="M4 53 8 19q1-8 11-8l116-3 42 6q5 1 5 8l2 36Z"/>
+   <path fill="#60b6c4" d="m139 25 41 4 2 25-43-2ZM9 36l2-18q0-3 4-3h8v21ZM48 36V14h22v22Zm25 0V14h20v22Zm23 0V14h20v22Z"/>
+   <path fill="#a6e0dc" d="m142 26 18 1-19 20ZM49 14H65L49 30Zm25 0h14L74 28Z"/>
+   <path fill="#ffbb3c" d="M4 55h129l52 5v8l-52-4H3Z"/>
+   <path fill="#146b96" d="M3 68h130l52 4v9l-52 5H34L3 81Z"/>
+   <path fill="#092b47" d="M26 14h19v68H26zm92-1h16v70h-16Z"/>
+   <path stroke="#87c1cc" stroke-width="5" d="M31 18v52m9-52v52m83-51v51m6-51v51"/>
+   <path stroke="#ffdb74" stroke-width="3" d="m143 16 32 4m-32 1 22 3"/>
+   <path stroke="#fff" stroke-width="4" d="m141 74 10 1m21 0 8-1"/>
+   <use href="#tire" x="17" y="82"/><use href="#tire" x="104" y="85"/>
+   <path stroke="#fffcee" stroke-width="3" d="M-23 23h22m-37 17h29m-42 17h42M-24 73h14"/>
+  </g>
+  <path d="M280 19q7-2 11 3 1-7 9-8m198 8q6-2 10 2 5-6 10-5" stroke="#bde8ea" fill="none" stroke-width="2"/>
+</svg>

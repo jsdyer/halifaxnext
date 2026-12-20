@@ -49,6 +49,25 @@ def main():
                 page.set_viewport_size({'width':390,'height':844})
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
                 page.set_viewport_size({'width':1280,'height':1000})
+                assert page.locator('#stop-results').is_hidden()
+                page.locator('#browse').click()
+                assert page.locator('#stop-results button').count()>0
+                page.locator('#browse').click()
+                assert page.locator('#stop-results').is_hidden()
+                page.set_viewport_size({'width':390,'height':844})
+                assert 'Scheduled' in page.locator('#next-sign').inner_text()
+                route=page.locator('.route-pill').first
+                displayed=route.inner_text()
+                route.click()
+                assert page.input_value('#route') and 'route=' in page.url
+                assert page.input_value('#walk')=='7' and meeting()=='8330'
+                assert set(page.locator('.route-pill').all_inner_texts())=={displayed}
+                assert page.locator('.route-pill').first.get_attribute('aria-pressed')=='true'
+                assert displayed in page.locator('#next-sign strong').inner_text()
+                route.click()
+                assert not page.input_value('#route') and 'route=' not in page.url
+                assert page.input_value('#walk')=='7'
+                page.set_viewport_size({'width':1280,'height':1000})
                 page.fill('#walk','-1')
                 assert 'whole minutes' in page.inner_text('#walk-ready')
                 page.fill('#walk','7')

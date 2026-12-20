@@ -15,6 +15,8 @@ The walking comparison starts at the current time in Halifax. Enter whole minute
 
 The departures board excludes the last stop of each bus or ferry trip even when the timetable permits pickup there. An earlier visit to the same stop on a loop or a new trip on the same vehicle can still be a departure. The build checks that each stop file belongs to the same timetable and that each trip has distinct stop sequences before identifying its final call.
 
+On a phone the yellow departure strip opens the full board. It shows the first scheduled or predicted departure still ahead today, or the first usable one for a different timetable date. It does not apply walking time. Select a route number on a departure to filter that stop, and select it again to return to all routes. Type a street or stop number to open matches, or use Browse stops. Selecting a match closes the list.
+
 Direct examples
 
 - [Halifax Ferry Terminal Departures](https://coolcode.ca/halifaxnext/halifax-ferry-terminal.html)
