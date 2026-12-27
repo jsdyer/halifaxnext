@@ -7,6 +7,7 @@ Search any passenger stop by its number or street, filter by route, inspect a se
 <!-- coolcode:guide -->
 Search 8330 for Spring Garden Road before Dresden Row, or open a ferry-terminal shortcut. For today, enter seven minutes to see the first two departures after your walk and check for a last trip that leaves too soon. Live labels require a fresh source prediction; scheduled times are timetable entries, and a missing position does not mean a trip is cancelled. Last service uses the selected service date, including trips after midnight. Open Meet by Time under Last service to carry the public stop and service date into a two-person trip comparison. Searches, saved stops and coordinates stay behind.
 Try route 10A at stop 6107 on a weekday. Under Last service, a Transit Receipt link appears when both tools agree on the last scheduled pickup. Open its timetable and check the route’s historical performance where reported.
+Open One More Minute under Last service. Start with Bridge Terminal Bay 3, choose First change and step back one minute. Compare the Halifax landing with a two-minute longer walk. Use Meet at the landing to bring both travellers into Meet by Time.
 <!-- /coolcode:guide -->
 
 Halifax Next checks one optional public file from CoolCode, `/transitreceipt/data/halifax-links.json`, without sending the selection. It compares GTFS digests, stop ID and number, route, calendar day and scheduled second before linking. Overnight trips on a different calendar day are excluded. The link carries only the matched stop, route, destination, date and local minute when opened. Transit Receipt builds this index with its timetable. If it is unavailable, departures work as usual.
@@ -21,6 +22,18 @@ Direct examples
 
 - [Halifax Ferry Terminal Departures](https://coolcode.ca/halifaxnext/halifax-ferry-terminal.html)
 - [Woodside Ferry Departures to Halifax](https://coolcode.ca/halifaxnext/woodside-ferry.html)
+
+## One More Minute
+
+[Compare 31 departure minutes](https://coolcode.ca/halifaxnext/one-more-minute/) or [make a local e-paper timetable](sign/README.md).
+
+On Monday, December 28, 2026, the November GTFS edition shows the difference one minute makes. Start at 07:30, with five minutes to Bridge Terminal Bay 3 and six minutes from the bus to the ferry. Leaving at 07:35 gets you to route 5 at 07:40, then aboard the 08:00 Alderney ferry for an 08:12 Halifax arrival. At 07:36 the earliest landing moves to 08:27. Leave by 07:33 to protect that first arrival even if the walk takes two extra minutes. Exact cutoffs count. Allow boarding time and adjust for your own walk and queues.
+
+The examples start on a weekday in the saved edition. Choose Start now for the next whole minute or Kitchen display for a clock that advances every minute. The sign uses scheduled times only. Reload it daily and check the departure boards for fresh predictions and alerts. Download the 31 rows as CSV, bookmark a comparison or pass the public stops and walk-adjusted start time into Meet by Time. That tool checks its own timetable and other routes. Ferry Window is available for Alderney crossings.
+
+The existing Halifax Transit refresh preserves differences between arrival and departure times and restricted drop-offs. The build joins each reachable origin to downstream bus bays and pairs actual ferry calls in sequence. A transfer requires a regular pickup and drop-off, the selected minimum walk and a valid service day. The comparison considers all such buses and sailings departing within four hours of the same start, including overnight service. Earliest landing wins, then the larger transfer margin. A blank result means no such match. Transfer allowances are editable suggestions. No route walking directions or real-time changes apply.
+
+Choices stay in memory. The browser loads the public network and a timetable file shared by a group of stops. A bookmark includes the trip settings in its fragment. Following a link to the departure boards or Meet by Time carries the public trip details. The local sign reads the same files offline.
 
 ## Sources, dates and limits
 
@@ -37,6 +50,8 @@ The shared CoolCode Worker at `https://coolcode-visitor-api.jeffdyer.workers.dev
 Data: [Halifax Open Data Licence](https://data-hrm.hub.arcgis.com/pages/open-data-licence). Independent information, with no affiliation or endorsement. Positions and predictions can be incomplete, especially ferry service. Check [Halifax Transit](https://www.halifax.ca/transportation/halifax-transit) for travel decisions. Street-map tiles are © OpenStreetMap contributors.
 
 ## Expand or customize
+
+For One More Minute, edit `web/one-more-minute/config.json`. Add a row to `examples` using an origin stop ID, ferry stop IDs in `from` and `to`, a Halifax HH:MM time and integer walk minutes. Find valid IDs in the built `dist/one-more-minute/network.json`. Stop 9104 is another example in the November 2026 edition. To change a terminal, verify the bus stop IDs against the public timetable and geography, then update its `piers` entry. Each bay must belong to a single pier. Set the default transfer in minutes, the shared search `horizon` and the `maxWalk` limit in this file. Run the checks below and open `dist/one-more-minute/` over a local HTTP server. Commit the configuration on main and push for Pages publication. The daily refresh below regenerates the connection data too.
 
 Edit `web/config.json`: `default_stop` is any passenger `stop_id` in the feed; `poll_seconds` (minimum30) and `stale_seconds` control polling and source age. Use `max_walk_minutes` for the walking allowance limit, in positive whole minutes. Set `api` to the deployed gateway. Change `bucket_count` only with a refresh; all real stops remain searchable regardless of the number of buckets. Starter IDs never constrain visitor input. To use a new default, edit the file, run the offline checks below, then push to main. To refresh source coverage, run `python3 scripts/refresh.py`, inspect `web/status.json`, run the checks and commit `web/data/` plus status. Previously captured editions with different route/stop counts remain readable.
 

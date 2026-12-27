@@ -2,7 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-import os,json,shutil,tempfile,threading
+import os,json,shutil,tempfile,threading,subprocess
 from urllib.parse import urlparse,parse_qs
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
@@ -139,6 +139,57 @@ def main():
                     assert 'Predicted' not in walking.inner_text('#walk-options')
                     assert walking.locator('.badge.live').count()==0
                     walking.close()
+                page.click('#minute-link')
+                page.wait_for_selector('#result')
+                assert page.locator('#steps button').count()==31
+                assert page.locator('#choices tr').count()==31
+                page.click('#next')
+                assert page.input_value('#minute')=='1'
+                page.click('#previous')
+                assert page.input_value('#minute')=='0'
+                if edition['sha256']=='410466dc3b002cc46e173ed5d365543564c8575605dc39b586ec80e71a244c09':
+                    first=page.evaluate("""async()=>{
+                        const {scheduled}=await import('../model.mjs');
+                        const data=async name=>(await fetch('../data/'+name+'.json')).json();
+                        const times=scheduled(await data('index'),(await data('stops-0')).stops['1073'],'2026-12-14','FerD');
+                        return Math.min(...times.map(t=>t.seconds));
+                    }""")
+                    assert first==6*3600+45*60  # 06:42 is an arrival only.
+                    page.goto(page.url.split('#')[0]+'#origin=7603&from=1074&to=1073&date=2026-12-28&time=07%3A30&walk=5&transfer=6&index=0')
+                    page.wait_for_function("document.querySelector('#stamp').textContent.includes('2026-12-28')")
+                    assert page.inner_text('#comfortable')=='07:33'
+                    page.click('#jump')
+                    assert page.inner_text('#leave')=='07:36' and page.inner_text('#arrival')=='08:27'
+                    page.click('#previous')
+                    assert page.inner_text('#leave')=='07:35' and page.inner_text('#arrival')=='08:12'
+                    assert '15 min later' in page.inner_text('#stress')
+                    meeting=parse_qs(urlparse(page.get_attribute('#meet','href')).fragment)
+                    assert meeting==dict(a=['7603'],b=['1074'],extra=['1073'],place=['stop-1073'],time=['07:40'],date=['2026-12-28'])
+                    with page.expect_download() as download:
+                        page.click('#download')
+                    assert len(download.value.path().read_text().splitlines())==32
+                    page.locator('#edit').evaluate('el=>el.open=true')
+                    page.fill('#walk','7')
+                    page.click('#settings button[type="submit"]')
+                    assert page.inner_text('#comfortable')=='07:31'
+                    page.fill('#origin','9104')
+                    page.click('#settings button[type="submit"]')
+                    page.wait_for_selector('#result')
+                    assert 'Lacewood' in page.inner_text('#route')
+                    command=['node',str(ROOT/'sign/sign.mjs'),'--date','2026-12-28','--time','07:30']
+                    sign=json.loads(subprocess.check_output(command+['--json']))
+                    assert (sign['by'],sign['arrival'])==('07:33','08:12')
+                    assert len(subprocess.check_output(command))==15011
+                for width in (320,390,768,1280):
+                    page.set_viewport_size({'width':width,'height':844})
+                    assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'),width
+                    if width in (390,1280):
+                        page.screenshot(path=str(screenshots/f'minute-{width}.png'),full_page=True)
+                page.click('#display')
+                page.wait_for_selector('#screenInfo')
+                page.click('#display')
+                assert page.locator('#screenInfo').is_hidden()
+                assert not errors,errors
                 browser.close()
         finally:server.shutdown()
     print('Browser checks passed: schedule, ferries, persisted favourites, safe text, subpath and mobile layout')

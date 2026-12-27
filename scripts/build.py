@@ -10,6 +10,7 @@ import tempfile
 from urllib.parse import urlsplit
 
 from place_pages import publish_pages
+from minute import publish as publish_minute
 
 ROOT = Path(__file__).resolve().parents[1]
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -56,15 +57,15 @@ def version_assets(stage):
 
     def local_reference(match):
         quote, relative = match.group(1), match.group(2)
-        target = stage / relative.removeprefix("./")
+        target = path.parent / relative
         if target.is_file() and target.suffix in {".mjs", ".css", ".json"}:
             return f"{quote}{relative}?v={version}{quote}"
         return match.group(0)
 
     # Version imports and config fetches together, so an updated app never imports
     # a still-fresh cached module from the previous release.
-    references = re.compile(r"([\"'])(\./[^\"'?]+)\1")
-    for path in [*stage.glob("*.html"), *stage.glob("*.mjs")]:
+    references = re.compile(r"([\"'])(\.\.?/[^\"'?]+)\1")
+    for path in [*stage.rglob("*.html"), *stage.rglob("*.mjs")]:
         path.write_text(references.sub(local_reference, path.read_text(encoding="utf-8")), encoding="utf-8")
     return version
 
@@ -103,6 +104,7 @@ def build(root=ROOT):
         if re.search(r"\{\{[A-Z_]+\}\}", page):
             raise ValueError("Unresolved template placeholder in web/index.html")
         publish_pages(stage, page, tool)
+        publish_minute(stage, tool, reporting if on_coolcode else dict.fromkeys(reporting, ""))
         version_assets(stage)
         (stage / ".nojekyll").touch()
         if output.exists():

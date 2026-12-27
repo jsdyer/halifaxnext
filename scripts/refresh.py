@@ -68,6 +68,7 @@ def collect(raw, config, retrieved=None):
     if not isinstance(bucket_count,int) or not 1<=bucket_count<=128:
         raise ValueError('bucket_count must be 1–128')
     buckets=[{} for _ in range(bucket_count)]; count=0
+    exceptions=[]
     # Stable lexical partition also handles valid nonnumeric future stop IDs.
     for i,s in enumerate(sorted(stops)):
         stops[s]['bucket']=i%bucket_count;buckets[i%bucket_count][s]=[]
@@ -76,6 +77,10 @@ def collect(raw, config, retrieved=None):
         if stop not in stops or trip is None:
             raise ValueError('Stop time refers to missing trip or stop')
         seq=int(t['stop_sequence']); depart=seconds(t['departure_time'])
+        arrival=seconds(t['arrival_time']) if 'arrival_time' in t else depart
+        drop=int(t.get('drop_off_type') or 0)
+        if drop or arrival!=depart:
+            exceptions.append([trip,seq,arrival,drop])
         if seq<0:raise ValueError('Negative stop sequence')
         stops[stop]['routes'].add(trips[trip][1])
         buckets[stops[stop]['bucket']][stop].append([trip,depart,seq,int(t.get('pickup_type') or 0)])
@@ -86,6 +91,7 @@ def collect(raw, config, retrieved=None):
     stamp=retrieved or datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z')
     digest=hashlib.sha256(raw).hexdigest()
     index={'schema':1,'source':SOURCE,'retrieved':stamp,'start':start,'through':through,'edition':info.get('feed_version',''),'sha256':digest,'zone':'America/Halifax','routes':list(routes.values()),'stops':list(stops.values()),'services':services,'trips':trips,'stop_times':count}
+    index["call_exceptions"]=exceptions
     return index,buckets
 
 def refresh(root=ROOT):

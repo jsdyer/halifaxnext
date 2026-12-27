@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One More Minute · When to leave for a Halifax ferry</title>
+<meta name="description" content="Compare 31 leave times for a Halifax bus and ferry. See the last comfortable minute to leave and what a longer walk costs.">
+<link rel="stylesheet" href="./minute.css">
+<link rel="icon" type="image/svg+xml" href="./boat.svg">
+{{VISIT_COUNTER}}
+<script type="module" src="./minute.mjs"></script>
+</head>
+<body data-tool-id="halifaxnext">
+<nav class="wrap"><a href="../">← Halifax Next</a><a href="https://coolcode.ca/">CoolCode.ca</a><a href="#method">How it works</a></nav>
+<main class="wrap">
+<header>
+ <div><div class="kicker">BUS + FERRY &nbsp; / &nbsp; HALIFAX, NS</div>
+ <h1>One More Minute</h1>
+ <p>How much does one more minute at home cost you at the other end of the harbour?</p>
+ <small data-coolcode-commitments>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></small>
+ </div>
+ <img src="./crossing.svg" alt="" width="420" height="158">
+</header>
+<p id="state" role="status">Opening the saved Halifax Transit schedule…</p>
+<div id="app" hidden>
+ <form id="settings">
+  <div id="examples" class="buttons"><b>Try a trip</b></div>
+  <details id="edit" open><summary>Change stop, time and walks</summary>
+  <div class="grid">
+   <label>Bus stop <input id="origin" type="search" list="origins" autocomplete="off" required placeholder="Number or street"><datalist id="origins"></datalist></label>
+   <label>Ferry crossing<select id="pair"></select></label>
+   <label>Halifax date<input type="date" id="day" required></label>
+   <label>Start time<input type="time" id="time" required></label>
+   <label>Walk to bus <span>(min)</span><input type="number" min="0" step="1" id="walk" required></label>
+   <label>Bus to boat <span>(min)</span><input type="number" min="0" step="1" id="transfer" required></label>
+  </div>
+  <div class="buttons">
+    <button class="dark" type="submit">Compare times</button>
+    <button type="button" id="now">Start now</button>
+    <span id="stops"></span>
+  </div>
+  </details>
+ </form>
+ <p id="notice" role="status" hidden></p>
+ <article id="result" hidden>
+  <div class="board">
+   <div class="title"><h2 id="route"></h2><button id="display" aria-pressed="false">Kitchen display</button></div>
+   <div id="stamp"></div>
+   <div class="panels">
+    <div class="cutoff">
+     <div class="kicker" id="deadline">LEAVE BY</div>
+     <strong id="comfortable"></strong>
+     <div id="buffer"></div>
+    </div>
+    <div class="chart">
+     <h3 id="insight"></h3>
+     <div class="axis" id="range"></div><div id="steps"></div>
+     <label for="minute" class="slider"><span id="begin"></span><b id="selected"></b><span id="finish"></span></label>
+     <input type="range" id="minute" min="0" max="30" step="1" value="0">
+     <div class="buttons">
+      <button id="previous" aria-label="Leave one minute earlier">−1 min</button>
+      <button id="next" aria-label="Leave one minute later">+1 min</button>
+      <button id="jump">First change</button>
+     </div>
+    </div>
+   </div>
+   <div class="journey" aria-live="polite">
+    <div>Leave home<strong id="leave"></strong></div><div>Bus <span id="line"></span><strong id="bus"></strong></div>
+    <div>At the bay<strong id="bay"></strong></div><div>Set sail<strong id="boat"></strong></div>
+    <div>Land<strong id="arrival"></strong></div>
+   </div>
+   <p id="stress"></p>
+   <div id="screenInfo" hidden>Follows the Halifax clock · Timetable only · Reload daily for a new edition</div>
+  </div>
+  <p id="leg"></p>
+  <div class="buttons links">
+    <a id="busLink">Check bus departures</a><a id="boatLink">Check ferry departures</a>
+    <a id="meet">Meet at the landing</a><a id="window" href="/ferrywindow/">Choose a ferry window</a>
+  </div>
+  <p class="muted" id="hint"></p>
+  <div class="buttons"><button id="download">Save 31 times as CSV</button><a id="share">Bookmark this comparison</a><a href="https://github.com/jsdyer/halifaxnext/tree/main/sign">Make an e-paper sign →</a></div>
+  <details><summary>All 31 departure choices</summary>
+   <table><thead><tr><th>Leave</th><th>Bus</th><th>Boat</th><th>Land</th><th>Land with 2 extra min</th></tr></thead><tbody id="choices"></tbody></table>
+  </details>
+ </article>
+</div>
+<section id="method">
+ <h2>What counts as comfortable?</h2>
+ <p>Pick a bus stop with a direct ride to a listed ferry bay. Include boarding time in both walks. “Leave by” is the last minute on the chart that gets you the earliest landing even with two extra minutes walking to the bus. The transfer stays fixed. Exact cutoffs count, so add time for queues and early gate closures.</p>
+ <p>We compare the earliest scheduled landing for each time you could leave over half an hour. A later bus can win. We check the same <span id="horizon">four-hour</span> window for every choice, including overnight trips within the saved service dates. Blank times mean no match in that window. Taller bars mean later arrivals. A short grey mark means no connection. The kitchen display follows the clock from the next whole minute. A repeated local hour entered manually means the earlier occurrence.</p>
+ <p>Scheduled times only. Some intermediate bus times are estimates in the published schedule. No live predictions, cancellations or walking directions are applied. Check <a href="https://www.halifax.ca/transportation/halifax-transit">Halifax Transit</a> before leaving.</p>
+ <p id="edition"></p>
+ <p><a href="https://gtfs.halifax.ca/static/google_transit.zip">Official GTFS timetable (ZIP)</a> · <a href="https://data-hrm.hub.arcgis.com/pages/open-data-licence">Halifax Open Data Licence</a> · <a href="./network.json">Connection data</a></p>
+ <p>Your settings stay in this tab. CoolCode serves a public timetable file and a batch of stops. A bookmark includes your choices in the fragment. Outgoing trip links pass the public stops and trip timing when opened. The visit counter uses Halifax Next.</p>
+</section>
+</main>
+<footer class="wrap"><span>By Jeffrey Dyer</span><a href="https://github.com/jsdyer/halifaxnext">Source &amp; guide</a>{{ISSUE_LINK}}</footer>
+</body>
+</html>

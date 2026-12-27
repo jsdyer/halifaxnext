@@ -1,14 +1,18 @@
 {
   "id": "halifaxnext",
   "title": "Halifax Next",
-  "description": "Find your next Halifax bus or ferry, with live departure updates, service alerts and the last scheduled trip.",
+  "description": "Find the next Halifax bus or ferry, see live departures and alerts, or compare 31 bus-to-ferry leave times in One More Minute.",
   "category": "places",
   "tags": [
     "Halifax",
     "transit",
     "bus",
     "ferry",
-    "departures"
+    "departures",
+    "One More Minute",
+    "bus to ferry",
+    "kitchen display",
+    "e-paper"
   ],
   "icon": "map",
   "url": "/halifaxnext/",
@@ -17,7 +21,7 @@
   "access": "browser",
   "data_info": {
     "mode": "mixed",
-    "detail": "Halifax Transit static GTFS schedules refresh daily; public vehicle, trip and alert feeds are checked while the page is open. Live and scheduled times are labelled separately.",
+    "detail": "Halifax Transit GTFS schedules refresh daily. One More Minute uses the timetable. Halifax Next checks live trip, vehicle and alert feeds while open.",
     "cadence": "Daily schedule; live feeds every minute",
     "probes": [
       {

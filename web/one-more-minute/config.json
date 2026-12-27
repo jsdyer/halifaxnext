@@ -1,0 +1,14 @@
+{
+  "piers": {
+    "1074": {"name": "Alderney", "bays": ["6030","6063","6064"], "transfer": 6},
+    "1075": {"name": "Woodside", "bays": ["8962","8964"], "transfer": 5},
+    "1073": {"name": "Halifax", "bays": ["6106","6107","6733","8435","8822"], "transfer": 11}
+  },
+  "examples": [
+    {"origin": "7603", "from": "1074", "to": "1073", "time": "07:30", "walk": 5},
+    {"origin": "7285", "from": "1073", "to": "1074", "time": "15:40", "walk": 5},
+    {"origin": "7210", "from": "1075", "to": "1073", "time": "07:00", "walk": 5}
+  ],
+  "horizon": 240,
+  "maxWalk": 120
+}
