@@ -31,7 +31,7 @@ def main():
                         return bytes(values+[n])
                     header=bytes([10,3])+b'2.0'+bytes([24])+varint(int(frozen.timestamp()))
                     route.fulfill(status=200,content_type='application/x-protobuf',headers={'X-CoolCode-Fetched-At':frozen.isoformat()},body=bytes([10])+varint(len(header))+header)
-                page.route('https://coolcode-visitor-api.jeffdyer.workers.dev/api/**',api)
+                page.route('https://api.coolcode.ca/api/**',api)
                 page.goto(f'http://127.0.0.1:{server.server_port}/halifaxnext/')
                 page.wait_for_selector('.departure')
                 assert 'Spring Garden' in page.locator('#stop-title').inner_text()
@@ -125,7 +125,7 @@ def main():
                             {'sequence':23,'id':'8330','departure':{'time':int(date.timestamp())+540}}]}
                         route.fulfill(json={'data':{'schema':1,'feed':feed,'timestamp':int(date.timestamp()),
                             'entities':[trip] if feed=='trips' else []}})
-                    walking.route('https://coolcode-visitor-api.jeffdyer.workers.dev/api/**',fixture)
+                    walking.route('https://api.coolcode.ca/api/**',fixture)
                     walking.goto(f'http://127.0.0.1:{server.server_port}/halifaxnext/?stop=8330')
                     walking.wait_for_selector('.badge.live')
                     walking.uncheck('#auto-live')
